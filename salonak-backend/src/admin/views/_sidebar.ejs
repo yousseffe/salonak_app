@@ -1,0 +1,39 @@
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">A</div>
+      <div class="logo-text">
+        <span class="brand">Salonak Admin</span>
+        <span class="sub">Control Panel</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-admin">
+    <div class="admin-info">
+      <div class="admin-avatar"><%= adminName ? adminName.charAt(0).toUpperCase() : 'A' %></div>
+      <div class="admin-info-text">
+        <div class="admin-name"><%= adminName || 'Admin' %></div>
+        <div class="admin-role">Super Admin</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="/admin/dashboard" class="nav-link <%= activePage === 'dashboard' ? 'active' : '' %>">
+      <span class="nav-icon">📊</span> Dashboard
+    </a>
+    <a href="/admin/devices" class="nav-link <%= activePage === 'devices' ? 'active' : '' %>">
+      <span class="nav-icon">🖥️</span> Devices
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <form action="/admin/logout" method="POST" style="margin:0">
+      <button type="submit" class="logout-btn">
+        <span>🚪</span> Sign Out
+      </button>
+    </form>
+  </div>
+</aside>

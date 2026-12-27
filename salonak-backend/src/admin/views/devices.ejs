@@ -1,0 +1,290 @@
+<%
+const devices = locals.devices || [];
+const pagination = locals.pagination || { page: 1, totalPages: 1, total: 0, limit: 10 };
+const flash = locals.flash || null;
+const search = locals.search || '';
+const filter = locals.filter || 'all';
+const csrfToken = locals.csrfToken || '';
+const adminName = locals.adminName || 'Admin';
+const adminEmail = locals.adminEmail || '';
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Manage Devices — Salonak Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <%- include('_styles') %>
+  <style>
+    .add-device-card {
+      background: rgba(108, 99, 255, 0.06);
+      border: 2px solid rgba(108, 99, 255, 0.4);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 24px;
+      display: none;
+    }
+    .add-device-card.open {
+      display: block;
+      animation: fadeInDown 0.25s ease;
+    }
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .add-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .add-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .close-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .close-btn:hover {
+      background: rgba(255,255,255,0.08);
+      color: var(--text-primary);
+    }
+    .add-fields-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .add-form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+<div class="admin-layout">
+  <%- include('_sidebar', { adminName, adminEmail, activePage: 'devices', csrfToken }) %>
+  <div class="main-content">
+    <%- include('_topbar', { title: 'Manage Devices', subtitle: 'Control which machines can run the desktop app' }) %>
+    <main class="page-body">
+
+      <% if (flash) { %>
+      <div class="flash <%= flash.type %>">
+        <%= flash.type === 'success' ? '✅' : flash.type === 'warning' ? '⚠️' : '❌' %>
+        <%= flash.message %>
+      </div>
+      <% } %>
+
+      <!-- Top Action Bar -->
+      <div class="card" style="margin-bottom:20px;padding:16px 20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <form method="GET" action="/admin/devices" id="searchForm" style="display:flex;align-items:center;gap:12px;flex:1;flex-wrap:wrap">
+            <div class="search-input-wrap" style="flex:1;min-width:200px">
+              <span class="search-icon">🔍</span>
+              <input type="text" name="search" id="searchInput" placeholder="Search by client name or hardware ID..." value="<%= search %>" />
+            </div>
+            <select name="filter" id="filterSelect" style="width:auto;min-width:140px">
+              <option value="all" <%= filter === 'all' ? 'selected' : '' %>>All Devices</option>
+              <option value="active" <%= filter === 'active' ? 'selected' : '' %>>Active Only</option>
+              <option value="inactive" <%= filter === 'inactive' ? 'selected' : '' %>>Blocked Only</option>
+            </select>
+            <button type="submit" class="btn btn-ghost">Apply</button>
+          </form>
+          <button type="button" id="toggleAddBtn" class="btn btn-primary" style="box-shadow:0 4px 15px rgba(108,99,255,0.4)">
+            ＋ Add Device
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Add Device Form -->
+      <div class="add-device-card" id="addDeviceCard">
+        <div class="add-card-header">
+          <div class="add-card-title">➕ Add New Authorized Device</div>
+          <button type="button" id="closeAddBtn" class="close-btn">✕ Close</button>
+        </div>
+        <form action="/admin/devices/add" method="POST" id="addDeviceForm">
+          <div class="add-fields-grid">
+            <div class="form-group" style="margin-bottom:0">
+              <label for="clientName">Client / Branch Name *</label>
+              <input type="text" id="clientName" name="clientName" placeholder="e.g. الفرع الرئيسي" required maxlength="100" />
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label for="hardwareId">Hardware ID *</label>
+              <input type="text" id="hardwareId" name="hardwareId"
+                placeholder="e.g. 0f6588981bf0fe1c64c107b0f865d842..."
+                required maxlength="200"
+                style="font-family:monospace;font-size:12px" />
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Hardware ID provided by the client's desktop app</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="notes">Notes (optional)</label>
+            <textarea id="notes" name="notes" placeholder="e.g. Authorized until 2027" maxlength="500" style="min-height:50px"></textarea>
+          </div>
+          <div class="add-form-actions">
+            <button type="button" id="cancelAddBtn" class="btn btn-ghost">Cancel</button>
+            <button type="submit" class="btn btn-primary">💾 Save & Activate Device</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Devices Table -->
+      <div class="card" style="padding:0">
+        <div class="section-header" style="padding:20px 24px 0">
+          <div class="section-title">
+            All Devices
+            <span style="font-size:12px;font-weight:500;color:var(--text-muted);margin-left:8px">
+              (<%= pagination.total %> total)
+            </span>
+          </div>
+        </div>
+
+        <% if (devices.length === 0) { %>
+        <div class="empty-state">
+          <span class="empty-icon">🖥️</span>
+          <h3>No devices found</h3>
+          <p><%= search ? 'No devices match your search.' : 'Click "＋ Add Device" above to register your first client machine.' %></p>
+        </div>
+        <% } else { %>
+        <div class="table-wrapper" style="border:none;border-radius:0;margin-top:16px">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Client Name</th>
+                <th>Hardware ID</th>
+                <th>Status</th>
+                <th>Last Seen</th>
+                <th>Checks</th>
+                <th>Added</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% devices.forEach(function(d, i) { %>
+              <tr>
+                <td style="color:var(--text-muted);font-size:12px"><%= ((pagination.page - 1) * pagination.limit) + i + 1 %></td>
+                <td>
+                  <strong style="color:var(--text-primary)"><%= d.clientName %></strong>
+                  <% if (d.notes) { %><br><small style="color:var(--text-muted);font-size:11px"><%= d.notes %></small><% } %>
+                </td>
+                <td><span class="hw-id" title="<%= d.hardwareId %>"><%= d.hardwareId %></span></td>
+                <td>
+                  <% if (d.isActive) { %>
+                  <span class="badge badge-success">● Active</span>
+                  <% } else { %>
+                  <span class="badge badge-error">● Blocked</span>
+                  <% } %>
+                </td>
+                <td style="color:var(--text-muted);font-size:12px">
+                  <%= d.lastSeen ? new Date(d.lastSeen).toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Never' %>
+                </td>
+                <td style="color:var(--text-muted);font-size:12px;text-align:center"><%= d.totalChecks || 0 %></td>
+                <td style="color:var(--text-muted);font-size:12px">
+                  <%= new Date(d.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) %>
+                </td>
+                <td>
+                  <div style="display:flex;gap:6px;flex-wrap:nowrap">
+                    <form action="/admin/devices/<%= d._id %>/toggle" method="POST" style="margin:0"
+                      data-confirm="<%= d.isActive ? 'Deactivate' : 'Activate' %> this device?">
+                      <button type="submit" class="btn btn-sm <%= d.isActive ? 'btn-danger' : 'btn-success' %>">
+                        <%= d.isActive ? '🚫 Block' : '✅ Allow' %>
+                      </button>
+                    </form>
+                    <form action="/admin/devices/<%= d._id %>/delete" method="POST" style="margin:0"
+                      data-confirm="Permanently delete this device? This cannot be undone.">
+                      <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+
+        <% if (pagination.totalPages > 1) { %>
+        <div class="pagination" style="padding:16px">
+          <a href="?page=<%= pagination.page - 1 %>&search=<%= search %>&filter=<%= filter %>">
+            <button class="page-btn" <%= pagination.page <= 1 ? 'disabled' : '' %>>‹</button>
+          </a>
+          <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+          <a href="?page=<%= p %>&search=<%= search %>&filter=<%= filter %>">
+            <button class="page-btn <%= p === pagination.page ? 'active' : '' %>"><%= p %></button>
+          </a>
+          <% } %>
+          <a href="?page=<%= pagination.page + 1 %>&search=<%= search %>&filter=<%= filter %>">
+            <button class="page-btn" <%= pagination.page >= pagination.totalPages ? 'disabled' : '' %>>›</button>
+          </a>
+        </div>
+        <% } %>
+        <% } %>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var card    = document.getElementById('addDeviceCard');
+  var openBtn = document.getElementById('toggleAddBtn');
+  var closeBtn = document.getElementById('closeAddBtn');
+  var cancelBtn = document.getElementById('cancelAddBtn');
+  var filterSel = document.getElementById('filterSelect');
+
+  function openForm() {
+    if (card) {
+      card.classList.add('open');
+      var inp = document.getElementById('clientName');
+      if (inp) inp.focus();
+      if (openBtn) openBtn.textContent = '✕ Close';
+    }
+  }
+
+  function closeForm() {
+    if (card) {
+      card.classList.remove('open');
+      if (openBtn) openBtn.textContent = '＋ Add Device';
+    }
+  }
+
+  if (openBtn)  openBtn.addEventListener('click', openForm);
+  if (closeBtn) closeBtn.addEventListener('click', closeForm);
+  if (cancelBtn) cancelBtn.addEventListener('click', closeForm);
+
+  // Filter select auto-submit
+  if (filterSel) {
+    filterSel.addEventListener('change', function () {
+      var form = document.getElementById('searchForm');
+      if (form) form.submit();
+    });
+  }
+
+  // Confirm dialogs for toggle/delete forms (no inline onsubmit)
+  document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      var msg = form.getAttribute('data-confirm');
+      if (msg && !window.confirm(msg)) {
+        e.preventDefault();
+      }
+    });
+  });
+}());
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام الحماية - Salonak</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      color: #333;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      width: 90%;
+      max-width: 600px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    .icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      color: #1a237e;
+      margin-bottom: 10px;
+    }
+    p {
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .hwid-box {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 14px;
+      word-break: break-all;
+      margin: 20px 0;
+      color: #333;
+      position: relative;
+    }
+    .input-group {
+      margin-bottom: 15px;
+      text-align: right;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #333;
+      font-weight: bold;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #1e3c72;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #15305b;
+    }
+    button.copy-btn {
+      background: #eee;
+      color: #333;
+      margin-top: 10px;
+      width: auto;
+      padding: 5px 15px;
+      font-size: 12px;
+    }
+    .hidden {
+      display: none;
+    }
+    .alert {
+      color: #d32f2f;
+      background: #ffebee;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      border: 1px solid #ffcdd2;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- واجهة الإعداد (للمطور فقط) -->
+  <div id="setup-view" class="card hidden">
+    <div class="icon">⚙️</div>
+    <h1>إعداد الحماية (Developer Mode)</h1>
+    <p>قم بتحديد الجهاز المسموح له بتشغيل هذا التطبيق.<br>ستتم كتابة هذه البيانات في ملف <code>security.json</code> وسيتم اعتماده عند البناء.</p>
+    
+    <div class="hwid-box">
+      <strong>Hardware ID للجهاز الحالي:</strong><br>
+      <span id="current-hwid-display">...</span>
+      <button class="copy-btn" onclick="copyCurrentHwid()">نسخ</button>
+    </div>
+
+    <form id="setup-form">
+      <div class="input-group">
+        <label>اسم العميل / الجهاز:</label>
+        <input type="text" id="client-name" placeholder="مثال: صالونك - الفرع الرئيسي" required>
+      </div>
+
+      <div class="input-group">
+        <label>Hardware ID المسموح به:</label>
+        <input type="text" id="target-hwid" placeholder="الصق Hardware ID الخاص بالعميل هنا" required>
+        <div style="margin-top: 5px; font-size: 12px; color: #666;">
+          <input type="checkbox" id="use-current-device" onchange="toggleCurrentDevice()"> استخدم الجهاز الحالي
+        </div>
+      </div>
+
+      <button type="submit">حفظ وقفل التطبيق على هذا الجهاز 🔒</button>
+    </form>
+  </div>
+
+  <!-- واجهة الرفض (عند عدم التطابق) -->
+  <div id="denied-view" class="card hidden">
+    <div class="icon">⛔</div>
+    <h1>غير مصرح بالتشغيل</h1>
+    <div class="alert" id="denied-message">
+      هذا الجهاز غير مصرح له بتشغيل هذا التطبيق.
+    </div>
+    <p>يرجى الاتصال بالمطور للحصول على الدعم.</p>
+    
+    <div class="hwid-box">
+      <strong>معرف هذا الجهاز:</strong><br>
+      <span id="denied-hwid-display">...</span><br>
+      <button type="button" class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('denied-hwid-display').textContent)">نسخ</button>
+    </div>
+
+    <p style="font-size: 12px; margin-top: 20px;">
+      مرخص لـ: <span id="licensed-client-name">...</span>
+    </p>
+
+    <button onclick="window.close()" style="background: #d32f2f;">إغلاق</button>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    // استقبال البيانات من الـ Main Process
+    ipcRenderer.on('security-data', (event, data) => {
+      const { status, currentHwid, clientName, message } = data;
+      if (message) document.getElementById('denied-message').textContent = message;
+
+      document.getElementById('current-hwid-display').textContent = currentHwid;
+      document.getElementById('denied-hwid-display').textContent = currentHwid;
+      if (clientName) {
+        document.getElementById('licensed-client-name').textContent = clientName;
+      }
+
+      if (status === 'SETUP_REQUIRED') {
+        document.getElementById('setup-view').classList.remove('hidden');
+      } else if (status === 'DENIED') {
+        document.getElementById('denied-view').classList.remove('hidden');
+      }
+    });
+
+    // استخدام الجهاز الحالي في الإعداد
+    function toggleCurrentDevice() {
+      const checkbox = document.getElementById('use-current-device');
+      const input = document.getElementById('target-hwid');
+      const currentHwid = document.getElementById('current-hwid-display').textContent;
+      
+      if (checkbox.checked) {
+        input.value = currentHwid;
+        // input.readOnly = true;
+      } else {
+        // input.readOnly = false;
+        input.value = '';
+      }
+    }
+
+    function copyCurrentHwid() {
+      const hwid = document.getElementById('current-hwid-display').textContent;
+      navigator.clipboard.writeText(hwid);
+    }
+
+    // حفظ الإعدادات
+    document.getElementById('setup-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const hwid = document.getElementById('target-hwid').value.trim();
+      const name = document.getElementById('client-name').value.trim();
+
+      if (!hwid || !name) return alert('البيانات ناقصة');
+
+      ipcRenderer.invoke('security:save-config', { hwid, name }).then(result => {
+        if (result.success) {
+          alert('✅ تم حفظ الإعدادات بنجاح!\nسيتم إعادة تشغيل التطبيق لتطبيق الحماية.');
+          ipcRenderer.invoke('app:restart');
+        } else {
+          alert('❌ فشل الحفظ: ' + result.error);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

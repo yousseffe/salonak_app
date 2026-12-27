@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Salonak - Loading</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+    }
+    .container {
+      text-align: center;
+      animation: fadeIn 0.5s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .logo-container {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 20px;
+      background: #fff;
+      border-radius: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
+      50% { transform: scale(1.02); box-shadow: 0 15px 50px rgba(100, 100, 255, 0.2); }
+    }
+    .logo {
+      font-size: 48px;
+      font-weight: bold;
+      color: #1a1a2e;
+      letter-spacing: -2px;
+    }
+    .app-name {
+      font-size: 1.8rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      background: linear-gradient(90deg, #fff, #a8a8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 25px;
+    }
+    .loader-container {
+      width: 200px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 0 auto;
+    }
+    .loader {
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, #4a90e2, #67b6ff, #4a90e2);
+      border-radius: 2px;
+      animation: loading 1.5s ease-in-out infinite;
+    }
+    @keyframes loading {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+    .status {
+      margin-top: 15px;
+      font-size: 0.85rem;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo-container">
+      <div class="logo">PM</div>
+    </div>
+    <div class="app-name">Salonak</div>
+    <div class="tagline">نظام إدارة متكامل للصالونات</div>
+    <div class="loader-container">
+      <div class="loader"></div>
+    </div>
+    <div class="status">Starting services, please wait...</div>
+  </div>
+</body>
+</html>

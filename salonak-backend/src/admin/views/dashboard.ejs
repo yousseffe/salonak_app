@@ -1,0 +1,109 @@
+<%
+const stats = locals.stats || {};
+const recentDevices = locals.recentDevices || [];
+const flash = locals.flash || null;
+const csrfToken = locals.csrfToken || '';
+const adminName = locals.adminName || 'Admin';
+const adminEmail = locals.adminEmail || '';
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Dashboard — Salonak Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <%- include('_styles') %>
+</head>
+<body>
+<div class="admin-layout">
+  <%- include('_sidebar', { adminName, adminEmail, activePage: 'dashboard', csrfToken }) %>
+  <div class="main-content">
+    <%- include('_topbar', { title: 'Dashboard', subtitle: 'Overview of your system' }) %>
+    <main class="page-body">
+
+      <% if (flash) { %>
+      <div class="flash <%= flash.type %>">
+        <%= flash.type === 'success' ? '✅' : flash.type === 'warning' ? '⚠️' : '❌' %>
+        <%= flash.message %>
+      </div>
+      <% } %>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card total">
+          <div class="stat-icon">🖥️</div>
+          <div class="stat-label">Total Devices</div>
+          <div class="stat-value"><%= stats.totalDevices || 0 %></div>
+        </div>
+        <div class="stat-card active">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Active</div>
+          <div class="stat-value"><%= stats.activeDevices || 0 %></div>
+        </div>
+        <div class="stat-card inactive">
+          <div class="stat-icon">🚫</div>
+          <div class="stat-label">Blocked</div>
+          <div class="stat-value"><%= stats.inactiveDevices || 0 %></div>
+        </div>
+      </div>
+
+      <!-- Recent Devices -->
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">Recent Devices</div>
+          <a href="/admin/devices" class="btn btn-primary btn-sm">View All →</a>
+        </div>
+
+        <% if (recentDevices.length === 0) { %>
+        <div class="empty-state">
+          <span class="empty-icon">🖥️</span>
+          <h3>No devices registered yet</h3>
+          <p>Go to the Devices page to add your first authorized device.</p>
+        </div>
+        <% } else { %>
+        <div class="table-wrapper" style="border:none;border-radius:0;margin-top:16px">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Hardware ID</th>
+                <th>Status</th>
+                <th>Last Seen</th>
+                <th>Added</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% recentDevices.forEach(function(d) { %>
+              <tr>
+                <td><strong style="color:var(--text-primary)"><%= d.clientName %></strong></td>
+                <td><span class="hw-id" title="<%= d.hardwareId %>"><%= d.hardwareId %></span></td>
+                <td>
+                  <% if (d.isActive) { %>
+                  <span class="badge badge-success">● Active</span>
+                  <% } else { %>
+                  <span class="badge badge-error">● Blocked</span>
+                  <% } %>
+                </td>
+                <td style="color:var(--text-muted);font-size:12px"><%= fmtDate(d.lastSeen) %></td>
+                <td style="color:var(--text-muted);font-size:12px"><%= new Date(d.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) %></td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </div>
+
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "appId": "com.salonak.app",
+  "productName": "Salonak",
+  "directories": {
+    "output": "release",
+    "buildResources": "build"
+  },
+  "npmRebuild": false,
+  "buildDependenciesFromSource": false,
+  "electronVersion": "28.3.3",
+  "asarUnpack": [
+    "node_modules/sqlite3/build/Release/*.node"
+  ],
+  "afterPack": "scripts/after-pack.cjs",
+  "files": [
+    "dist/**/*",
+    "electron/**/*",
+    "package.json"
+  ],
+  "mac": {
+    "extendInfo": {
+      "NSLocalNetworkUsageDescription": "يحتاج Salonak إلى الاتصال بجهاز البصمة الموجود على الشبكة المحلية لتسجيل الحضور والانصراف."
+    }
+  },
+  "win": {
+    "sign": null,
+    "signingHashAlgorithms": [
+      "sha256"
+    ],
+    "signAndEditExecutable": false,
+    "verifyUpdateCodeSignature": false,
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64"
+        ]
+      }
+    ],
+    "icon": "build/icon.png",
+    "artifactName": "Salonak-${version}-Setup.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Salonak",
+    "deleteAppDataOnUninstall": false,
+    "differentialPackage": false,
+    "warningsAsErrors": false,
+    "runAfterFinish": true,
+    "uninstallDisplayName": "Salonak Management System"
+  }
+}
